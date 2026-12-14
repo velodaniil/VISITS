@@ -1,0 +1,28 @@
+{
+  "drivers": [
+    {
+      "id": "3e70392aefb646b2aa34ea515ac867b1",
+      "last": "Финогенов",
+      "first": "Эдуард",
+      "middle": "Анатольевич",
+      "passport": "2814 375353"
+    }
+  ],
+  "vehicles": [
+    {
+      "id": "535bec6a16dc46be98c4eb59fa485b17",
+      "number": "Н127АА198",
+      "trailer": "АН241078"
+    }
+  ],
+  "queue": [
+    {
+      "id": "6abfe163615f466e88c5a4cbb2067d99",
+      "driverId": "3e70392aefb646b2aa34ea515ac867b1",
+      "vehicleId": "535bec6a16dc46be98c4eb59fa485b17",
+      "trailer": null,
+      "container": "1",
+      "booking": "2323"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пульт браузера</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { display: flex; flex-direction: column; background: #16181d; color: #e8eaed;
+         font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; gap: 6px; padding: 8px; background: #252830; align-items: center; }
+  button { background: #343845; color: inherit; border: 0; border-radius: 8px;
+           min-width: 34px; height: 34px; padding: 0 10px; cursor: pointer; font: inherit; }
+  button:hover { background: #424758; }
+  form { flex: 1; display: flex; min-width: 0; }
+  input { width: 100%; height: 34px; border-radius: 17px; border: 1px solid #424758;
+          background: #16181d; color: inherit; padding: 0 16px; font: inherit; outline: none; }
+  input:focus { border-color: #7aa2f7; }
+  #off:hover { background: #a13d4b; }
+  main { flex: 1; min-width: 0; min-height: 0; position: relative; padding: 8px; }
+  #screen { width: 100%; height: 100%; object-fit: contain; outline: none;
+            user-select: none; -webkit-user-drag: none; }
+  #overlay { position: absolute; inset: 0; display: grid; place-items: center;
+             background: #16181de6; text-align: center; padding: 24px; }
+  #overlay[hidden] { display: none; }
+  footer { padding: 4px 12px; background: #252830; color: #9aa0a6; font-size: 12px;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #work { flex: 1; display: flex; min-height: 0; }
+  #panel { width: 360px; display: flex; flex-direction: column; gap: 8px; padding: 8px;
+           background: #1e2027; border-left: 1px solid #343845; }
+  #panel[hidden] { display: none; }
+  nav { display: flex; gap: 4px; }
+  nav button { flex: 1; }
+  nav button.active, button.primary, #add { background: #3d6fd6; color: #fff; }
+  #panel-error, #editor-error { color: #ff8f9c; margin: 0; }
+  #panel-error:empty, #editor-error:empty { display: none; }
+  #list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  .card { background: #252830; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .card.dragging { opacity: .4; }
+  .card[draggable=true] { cursor: grab; }
+  .card h3 { margin: 0 0 6px; font-size: 14px; overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0 0 8px; font-size: 13px; }
+  dt { color: #9aa0a6; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; }
+  .card button { height: 28px; font-size: 13px; }
+  button:disabled { opacity: .35; cursor: default; }
+  .empty { color: #9aa0a6; text-align: center; padding: 24px 8px; }
+  dialog { width: min(440px, 94vw); max-height: 92vh; border: 1px solid #424758; border-radius: 14px;
+           background: #252830; color: #e8eaed; padding: 18px; }
+  dialog::backdrop { background: #000a; }
+  dialog form { display: block; }
+  dialog h2 { margin: 0 0 12px; font-size: 16px; }
+  label { display: block; margin-bottom: 8px; font-size: 12px; color: #9aa0a6; }
+  label input, label select { display: block; width: 100%; height: 34px; margin-top: 3px;
+    border-radius: 8px; border: 1px solid #424758; background: #16181d; color: #e8eaed;
+    padding: 0 10px; font: 14px system-ui, sans-serif; }
+  label input:read-only { background: #2d303a; color: #b7bcc4; }
+</style>
+</head>
+<body>
+  <header>
+    <button id="back" title="Назад">←</button>
+    <button id="forward" title="Вперёд">→</button>
+    <button id="reload" title="Обновить">⟳</button>
+    <form id="address"><input id="url" placeholder="Адрес или поисковый запрос" autocomplete="off" spellcheck="false"></form>
+    <button id="snap" title="Сохранить HTML и картинку текущей страницы">Снимок страницы</button>
+    <button id="toggle" title="Показать или скрыть панель">☰</button>
+    <button id="full" title="Во весь экран">⛶</button>
+    <button id="off" title="Закрыть скрытый браузер и программу">Выключить</button>
+  </header>
+  <div id="work">
+  <main>
+    <img id="screen" tabindex="0" alt="Экран скрытого браузера" draggable="false">
+    <div id="overlay">Подключаюсь…</div>
+  </main>
+  <aside id="panel">
+    <nav>
+      <button data-tab="queue">Очередь</button>
+      <button data-tab="drivers">Водители</button>
+      <button data-tab="vehicles">Автомобили</button>
+    </nav>
+    <button id="add">+ Добавить</button>
+    <p id="panel-error" role="alert"></p>
+    <ol id="list"></ol>
+  </aside>
+  </div>
+  <dialog id="editor">
+    <form id="editor-form" novalidate>
+      <h2 id="editor-title"></h2>
+      <div id="editor-fields"></div>
+      <p id="editor-error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancel">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <footer id="status">Щёлкните по экрану, чтобы управлять мышью и клавиатурой.</footer>
+  <script src="/viewer.js"></script>
+  <script src="/panel.js"></script>
+</body>
+</html>
